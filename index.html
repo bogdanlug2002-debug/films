@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Найди свой идеальный фильм</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: #0a0a0f;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            color: #e0d5c0;
+        }
+
+        /* Звёздный фон */
+        .stars-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            color: #ffd700;
+            animation: twinkle 3s infinite;
+            opacity: 0;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Уведомление */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1a1a2e;
+            border: 2px solid #ffd700;
+            color: #e0d5c0;
+            padding: 15px 25px;
+            border-radius: 8px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s;
+            pointer-events: none;
+            font-size: 14px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Главная карточка */
+        .main-card {
+            background: linear-gradient(180deg, 
+                rgba(20, 15, 30, 0.95) 0%, 
+                rgba(15, 10, 25, 0.95) 100%);
+            border: 2px solid #3a3050;
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 
+                0 0 80px rgba(255, 215, 0, 0.1),
+                0 20px 60px rgba(0, 0, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.03) 0%, transparent 70%);
+            animation: rotate 30s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .main-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Заголовок */
+        .title {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .title h1 {
+            font-size: 38px;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            letter-spacing: 3px;
+            font-family: 'Georgia', serif;
+        }
+
+        .title .subtitle {
+            color: #888;
+            font-size: 16px;
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        .divider {
+            text-align: center;
+            margin: 25px 0;
+            color: #ffd700;
+            font-size: 20px;
+            letter-spacing: 8px;
+            opacity: 0.6;
+        }
+
+        /* Прогресс */
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #2a2540;
+            border-radius: 3px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffaa00);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        /* Вопрос */
+        .question-block {
+            display: none;
+            animation: fadeSlideIn 0.5s ease;
+        }
+
+        .question-block.active {
+            display: block;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-number {
+            color: #ffd700;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            color: #e0d5c0;
+            font-size: 22px;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid #3a3050;
+            border-radius: 12px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #c0b8a8;
+            font-size: 16px;
+            text-align: left;
+            font-family: 'Georgia', serif;
+            position: relative;
+        }
+
+        .option:hover {
+            background: rgba(255, 215, 0, 0.08);
+            border-color: #ffd700;
+            transform: translateX(5px);
+            color: #ffd700;
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.15);
+        }
+
+        .option.selected {
+            background: rgba(255, 215, 0, 0.15);
+            border-color: #ffd700;
+            color: #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.25);
+        }
+
+        .option .option-letter {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 215, 0, 0.2);
+            text-align: center;
+            line-height: 30px;
+            margin-right: 12px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        /* Кнопки */
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 14px 35px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Georgia', serif;
+            border: none;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            box-shadow: 0 5px 25px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-next:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 35px rgba(255, 215, 0, 0.5);
+        }
+
+        .btn-next:disabled {
+            background: #3a3050;
+            color: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-prev {
+            background: transparent;
+            border: 2px solid #3a3050;
+            color: #888;
+        }
+
+        .btn-prev:hover {
+            border-color: #ffd700;
+            color: #ffd700;
+        }
+
+        /* Результат */
+        .result-block {
+            display: none;
+            animation: resultAppear 1s ease;
+        }
+
+        .result-block.show {
+            display: block;
+        }
+
+        @keyframes resultAppear {
+            0% { opacity: 0; transform: scale(0.8) translateY(30px); }
+            50% { opacity: 0.8; transform: scale(1.02); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .result-card {
+            text-align: center;
+        }
+
+        .result-emoji {
+            font-size: 100px;
+            animation: bounceResult 1s ease infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes bounceResult {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .result-title {
+            font-size: 32px;
+            color: #ffd700;
+            text-shadow: 0 0 40px rgba(255, 215, 0, 0.6);
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .result-year {
+            color: #888;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .result-description {
+            color: #c0b8a8;
+            font-size: 16px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(255, 215, 0, 0.05);
+            border-radius: 12px;
+            border-left: 3px solid #ffd700;
+        }
+
+        .result-meta {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .meta-item {
+            background: rgba(255, 215, 0, 0.08);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 20px;
+            padding: 10px 20px;
+            color: #ffd700;
+            font-size: 14px;
+        }
+
+        .watch-links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .watch-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid #3a3050;
+            border-radius: 12px;
+            padding: 16px 20px;
+            text-decoration: none;
+            color: #e0d5c0;
+            transition: all 0.3s;
+        }
+
+        .watch-link:hover {
+            background: rgba(255, 215, 0, 0.08);
+            border-color: #ffd700;
+            transform: translateX(8px);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.2);
+        }
+
+        .watch-link-icon {
+            font-size: 30px;
+            width: 40px;
+            text-align: center;
+        }
+
+        .watch-link-info {
+            flex: 1;
+        }
+
+        .watch-link-name {
+            font-weight: bold;
+            font-size: 16px;
+            color: #ffd700;
+        }
+
+        .watch-link-desc {
+            font-size: 13px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        .watch-link-arrow {
+            font-size: 20px;
+            color: #ffd700;
+            transition: transform 0.3s;
+        }
+
+        .watch-link:hover .watch-link-arrow {
+            transform: translateX(5px);
+        }
+
+        .btn-restart {
+            display: block;
+            margin: 25px auto 0;
+            background: transparent;
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            padding: 14px 35px;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Georgia', serif;
+            letter-spacing: 1px;
+        }
+
+        .btn-restart:hover {
+            background: rgba(255, 215, 0, 0.1);
+            box-shadow: 0 5px 25px rgba(255, 215, 0, 0.3);
+        }
+
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            animation: confettiFall 3s forwards;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            .main-card { padding: 25px 15px; }
+            .title h1 { font-size: 26px; }
+            .question-text { font-size: 18px; }
+            .option { font-size: 14px; padding: 12px 15px; }
+            .result-emoji { font-size: 70px; }
+            .result-title { font-size: 24px; }
+            .buttons { flex-direction: column; }
+            .btn { width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars-bg" id="stars"></div>
+
+    <div class="container">
+        <div class="main-card">
+            <div class="title">
+                <h1>🎬 Найди свой идеальный фильм</h1>
+                <div class="subtitle">Ответь на 20 вопросов и получи персональную рекомендацию</div>
+            </div>
+
+            <div class="divider">✦ ✦ ✦</div>
+
+            <!-- Прогресс -->
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 0%"></div></div>
+            <div class="progress-text" id="progressText">Вопрос 0 из 20</div>
+
+            <!-- Вопросы -->
+            <div id="questionsContainer"></div>
+
+            <!-- Результат -->
+            <div class="result-block" id="resultBlock">
+                <div class="result-card" id="resultCard"></div>
+            </div>
+
+            <!-- Кнопки -->
+            <div class="buttons" id="buttonsContainer">
+                <button class="btn btn-prev" id="btnPrev" onclick="prevQuestion()" style="display:none;">← Назад</button>
+                <button class="btn btn-next" id="btnNext" onclick="nextQuestion()" disabled>Далее →</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"><span id="notificationText"></span></div>
+
+    <script>
+        const questions = [
+            { text: "Какой жанр тебе ближе всего?", options: [
+                { text: "Фантастика / Научная фантастика", scores: { sf: 3, fantasy: 1, drama: 0, comedy: 0, action: 1, thriller: 1 } },
+                { text: "Фэнтези / Магия", scores: { sf: 1, fantasy: 3, drama: 0, comedy: 0, action: 1, thriller: 0 } },
+                { text: "Драма / Реализм", scores: { sf: 0, fantasy: 0, drama: 3, comedy: 0, action: 0, thriller: 1 } },
+                { text: "Комедия / Лёгкое кино", scores: { sf: 0, fantasy: 1, drama: 0, comedy: 3, action: 0, thriller: 0 } },
+                { text: "Боевик / Экшн", scores: { sf: 1, fantasy: 0, drama: 0, comedy: 0, action: 3, thriller: 1 } },
+                { text: "Триллер / Детектив", scores: { sf: 1, fantasy: 0, drama: 1, comedy: 0, action: 0, thriller: 3 } }
+            ]},
+            { text: "Какое настроение должно быть у фильма?", options: [
+                { text: "Мрачное и серьёзное", scores: { dark: 3, light: 0, epic: 1, cozy: 0, mind: 2 } },
+                { text: "Лёгкое и весёлое", scores: { dark: 0, light: 3, epic: 0, cozy: 2, mind: 0 } },
+                { text: "Эпическое и масштабное", scores: { dark: 1, light: 0, epic: 3, cozy: 0, mind: 1 } },
+                { text: "Уютное и тёплое", scores: { dark: 0, light: 2, epic: 0, cozy: 3, mind: 0 } },
+                { text: "Заставляющее думать", scores: { dark: 2, light: 0, epic: 1, cozy: 0, mind: 3 } }
+            ]},
+            { text: "Что важнее в фильме?", options: [
+                { text: "Захватывающий сюжет", scores: { plot: 3, chars: 1, visual: 1, idea: 1 } },
+                { text: "Глубокие персонажи", scores: { plot: 1, chars: 3, visual: 0, idea: 1 } },
+                { text: "Красивая картинка", scores: { plot: 0, chars: 0, visual: 3, idea: 1 } },
+                { text: "Глубокая идея", scores: { plot: 1, chars: 1, visual: 0, idea: 3 } }
+            ]},
+            { text: "Какая эпоха тебе интереснее?", options: [
+                { text: "Будущее / Киберпанк", scores: { future: 3, past: 0, present: 1, fantasy_era: 1 } },
+                { text: "Прошлое / История", scores: { future: 0, past: 3, present: 1, fantasy_era: 0 } },
+                { text: "Наши дни", scores: { future: 1, past: 1, present: 3, fantasy_era: 0 } },
+                { text: "Вымышленный мир", scores: { future: 1, past: 0, present: 0, fantasy_era: 3 } }
+            ]},
+            { text: "Насколько важны спецэффекты?", options: [
+                { text: "Очень важны — люблю взрывы и графику", scores: { vfx: 3, indie: 0 } },
+                { text: "Умеренно — главное, чтобы к месту", scores: { vfx: 2, indie: 1 } },
+                { text: "Неважны — главное история", scores: { vfx: 0, indie: 3 } }
+            ]},
+            { text: "Какой темп повествования предпочитаешь?", options: [
+                { text: "Быстрый — экшн с первых минут", scores: { fast: 3, medium: 1, slow: 0 } },
+                { text: "Средний — с развитием и кульминацией", scores: { fast: 1, medium: 3, slow: 1 } },
+                { text: "Медленный — чтобы погрузиться в атмосферу", scores: { fast: 0, medium: 1, slow: 3 } }
+            ]},
+            { text: "Герои должны быть...", options: [
+                { text: "Одиночки / Антигерои", scores: { lone: 3, team: 0, comic: 1, serious_char: 2 } },
+                { text: "Команда / Семья", scores: { lone: 0, team: 3, comic: 1, serious_char: 0 } },
+                { text: "Смешные и нелепые", scores: { lone: 1, team: 1, comic: 3, serious_char: 0 } },
+                { text: "Серьёзные и сложные", scores: { lone: 2, team: 0, comic: 0, serious_char: 3 } }
+            ]},
+            { text: "Какой финал ты хочешь?", options: [
+                { text: "Счастливый — всё хорошо", scores: { happy: 3, sad: 0, open: 1, twist: 0 } },
+                { text: "Грустный — до слёз", scores: { happy: 0, sad: 3, open: 1, twist: 1 } },
+                { text: "Открытый — додумать самому", scores: { happy: 1, sad: 1, open: 3, twist: 2 } },
+                { text: "С неожиданным поворотом", scores: { happy: 0, sad: 1, open: 2, twist: 3 } }
+            ]},
+            { text: "Должен ли фильм быть частью серии?", options: [
+                { text: "Да — хочу сагу или трилогию", scores: { saga: 3, standalone: 0, franchise: 1 } },
+                { text: "Нет — законченная история", scores: { saga: 0, standalone: 3, franchise: 0 } },
+                { text: "Можно — если качественно", scores: { saga: 1, standalone: 1, franchise: 2 } }
+            ]},
+            { text: "Какая длительность оптимальна?", options: [
+                { text: "До 2 часов — коротко и ясно", scores: { short: 3, medium_len: 0, long: 0 } },
+                { text: "2–2.5 часа — классика", scores: { short: 1, medium_len: 3, long: 0 } },
+                { text: "Больше 2.5 часов — эпик!", scores: { short: 0, medium_len: 1, long: 3 } }
+            ]},
+            { text: "Что должно быть в фильме обязательно?", options: [
+                { text: "Любовная линия", scores: { romance: 3, friendship: 0, revenge: 0, adventure: 1 } },
+                { text: "Крепкая дружба", scores: { romance: 0, friendship: 3, revenge: 0, adventure: 1 } },
+                { text: "Месть / Справедливость", scores: { romance: 0, friendship: 0, revenge: 3, adventure: 1 } },
+                { text: "Приключения / Путешествие", scores: { romance: 1, friendship: 1, revenge: 0, adventure: 3 } }
+            ]},
+            { text: "Где должен происходить сюжет?", options: [
+                { text: "Космос / Другие планеты", scores: { space: 3, city: 0, nature: 0, magic_world: 2 } },
+                { text: "Мегаполис", scores: { space: 0, city: 3, nature: 0, magic_world: 0 } },
+                { text: "Природа / Дикая местность", scores: { space: 0, city: 0, nature: 3, magic_world: 1 } },
+                { text: "Магический мир", scores: { space: 1, city: 0, nature: 1, magic_world: 3 } }
+            ]},
+            { text: "Должен ли фильм быть страшным?", options: [
+                { text: "Да — хочу пощекотать нервы", scores: { scary: 3, neutral: 0, funny: 0 } },
+                { text: "Нет — не люблю ужасы", scores: { scary: 0, neutral: 2, funny: 1 } },
+                { text: "Пусть будет смешным!", scores: { scary: 0, neutral: 0, funny: 3 } }
+            ]},
+            { text: "Важна ли музыка/саундтрек?", options: [
+                { text: "Очень — чтобы мурашки по коже", scores: { music: 3, dialogue: 0, silence: 0 } },
+                { text: "Важны диалоги", scores: { music: 0, dialogue: 3, silence: 0 } },
+                { text: "Люблю тишину и атмосферу", scores: { music: 0, dialogue: 0, silence: 3 } }
+            ]},
+            { text: "Какой главный герой тебе по душе?", options: [
+                { text: "Гениальный учёный/изобретатель", scores: { genius: 3, warrior: 0, trickster: 1, ordinary: 0 } },
+                { text: "Воин / Боец", scores: { genius: 0, warrior: 3, trickster: 0, ordinary: 0 } },
+                { text: "Хитрец / Обманщик", scores: { genius: 1, warrior: 0, trickster: 3, ordinary: 0 } },
+                { text: "Обычный человек в необычной ситуации", scores: { genius: 0, warrior: 0, trickster: 0, ordinary: 3 } }
+            ]},
+            { text: "Сколько времени готов уделить?", options: [
+                { text: "Фильм на вечер (2–3 часа)", scores: { movie: 3, series: 0, mini: 1 } },
+                { text: "Сериал на несколько сезонов", scores: { movie: 0, series: 3, mini: 1 } },
+                { text: "Мини-сериал (1 сезон)", scores: { movie: 1, series: 1, mini: 3 } }
+            ]},
+            { text: "Фильм должен быть...", options: [
+                { text: "Новым (после 2020)", scores: { new: 3, classic: 0, cult: 0 } },
+                { text: "Классикой (до 2000)", scores: { new: 0, classic: 3, cult: 0 } },
+                { text: "Культовым (любой год)", scores: { new: 0, classic: 0, cult: 3 } }
+            ]},
+            { text: "Что должно остаться после просмотра?", options: [
+                { text: "Желание пересмотреть", scores: { rewatch: 3, think: 0, cry: 0, laugh: 1 } },
+                { text: "Глубокие мысли", scores: { rewatch: 0, think: 3, cry: 1, laugh: 0 } },
+                { text: "Слёзы (грусть или радость)", scores: { rewatch: 0, think: 1, cry: 3, laugh: 0 } },
+                { text: "Улыбка до ушей", scores: { rewatch: 1, think: 0, cry: 0, laugh: 3 } }
+            ]},
+            { text: "Какой цвет лучше всего описывает твой фильм?", options: [
+                { text: "Синий — холодный, технологичный", scores: { color_cold: 3, color_warm: 0, color_dark: 1, color_bright: 0 } },
+                { text: "Золотой — тёплый, эпичный", scores: { color_cold: 0, color_warm: 3, color_dark: 0, color_bright: 1 } },
+                { text: "Чёрный — мрачный, таинственный", scores: { color_cold: 1, color_warm: 0, color_dark: 3, color_bright: 0 } },
+                { text: "Яркий — цветастый, живой", scores: { color_cold: 0, color_warm: 1, color_dark: 0, color_bright: 3 } }
+            ]},
+            { text: "И последнее: что ты хочешь чувствовать во время просмотра?", options: [
+                { text: "Адреналин и возбуждение", scores: { adrenaline: 3, wonder: 0, warmth: 0, tension: 1 } },
+                { text: "Удивление и восторг", scores: { adrenaline: 0, wonder: 3, warmth: 0, tension: 0 } },
+                { text: "Тепло и уют", scores: { adrenaline: 0, wonder: 0, warmth: 3, tension: 0 } },
+                { text: "Напряжение и suspense", scores: { adrenaline: 1, wonder: 0, warmth: 0, tension: 3 } }
+            ]}
+        ];
+
+        // База фильмов
+        const moviesDB = [
+            {
+                name: "Интерстеллар",
+                year: "2014",
+                emoji: "🚀",
+                description: "Эпическая научно-фантастическая драма Кристофера Нолана. Человечество на грани вымирания, и группа исследователей отправляется сквозь червоточину в поисках нового дома. Потрясающая музыка Ханса Циммера.",
+                meta: ["⭐ 8.7 IMDb", "🎬 Кристофер Нолан", "⏱️ 2ч 49м", "🌌 Научная фантастика"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/258687/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/interstellar", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/interstellar", icon: "📺" }
+                ],
+                match: { sf: 3, epic: 3, plot: 2, future: 3, vfx: 3, medium: 1, serious_char: 2, sad: 2, standalone: 3, long: 3, adventure: 2, space: 3, music: 3, genius: 2, movie: 3, cult: 3, think: 3, color_cold: 1, wonder: 3 }
+            },
+            {
+                name: "Властелин колец: Возвращение короля",
+                year: "2003",
+                emoji: "💍",
+                description: "Величайшее фэнтези в истории кино. Финальная битва за Средиземье, где дружба и мужество решают всё. 11 премий Оскар, эпичные баталии и трогательный финал.",
+                meta: ["⭐ 9.0 IMDb", "🎬 Питер Джексон", "⏱️ 3ч 21м", "🧙 Фэнтези-эпопея"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/3498/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/the-lord-of-the-rings-the-return-of-the-king", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/vlastelin-kolets-vozvrashchenie-korolya", icon: "📺" }
+                ],
+                match: { fantasy: 3, epic: 3, plot: 3, fantasy_era: 3, vfx: 3, medium: 2, team: 3, happy: 2, saga: 3, long: 3, friendship: 3, magic_world: 3, music: 3, warrior: 3, movie: 3, classic: 3, rewatch: 3, color_warm: 3, wonder: 3 }
+            },
+            {
+                name: "Тёмный рыцарь",
+                year: "2008",
+                emoji: "🦇",
+                description: "Шедевр Кристофера Нолана. Бэтмен против Джокера в мрачном Готэме. Не просто супергероика, а глубочайшая драма о хаосе и порядке с гениальной игрой Хита Леджера.",
+                meta: ["⭐ 9.0 IMDb", "🎬 Кристофер Нолан", "⏱️ 2ч 32м", "🃏 Супергеройская драма"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/111543/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/the-dark-knight", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/temnyy-rytsar", icon: "📺" }
+                ],
+                match: { action: 2, thriller: 3, dark: 3, plot: 3, present: 2, vfx: 2, fast: 2, lone: 3, sad: 1, standalone: 3, medium_len: 3, revenge: 2, city: 3, scary: 1, music: 2, warrior: 2, movie: 3, cult: 3, think: 3, color_dark: 3, tension: 3 }
+            },
+            {
+                name: "Побег из Шоушенка",
+                year: "1994",
+                emoji: "🕊️",
+                description: "Лучший фильм всех времён по версии IMDb. История надежды и дружбы в стенах тюрьмы. Энди Дюфрейн доказывает, что человеческий дух невозможно сломить.",
+                meta: ["⭐ 9.3 IMDb", "🎬 Фрэнк Дарабонт", "⏱️ 2ч 22м", "🏆 #1 на IMDb"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/326/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/the-shawshank-redemption", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/pobeg-iz-shoushenka", icon: "📺" }
+                ],
+                match: { drama: 3, dark: 1, plot: 3, past: 2, indie: 2, slow: 2, serious_char: 3, happy: 2, standalone: 3, medium_len: 3, friendship: 3, nature: 1, music: 2, ordinary: 3, movie: 3, classic: 3, cry: 3, color_warm: 1, warmth: 3 }
+            },
+            {
+                name: "Матрица",
+                year: "1999",
+                emoji: "💊",
+                description: "Культовый киберпанк, изменивший кинематограф. Нео узнаёт, что реальность — симуляция. Революционные спецэффекты и философский подтекст о свободе выбора.",
+                meta: ["⭐ 8.7 IMDb", "🎬 Братья Вачовски", "⏱️ 2ч 16м", "🔌 Киберпанк"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/301/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/the-matrix", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/matritsa", icon: "📺" }
+                ],
+                match: { sf: 3, action: 3, mind: 3, future: 3, vfx: 3, fast: 3, lone: 2, twist: 3, saga: 2, medium_len: 3, adventure: 2, city: 3, music: 3, genius: 1, movie: 3, cult: 3, think: 3, color_cold: 3, adrenaline: 3 }
+            },
+            {
+                name: "Начало",
+                year: "2010",
+                emoji: "💭",
+                description: "Ещё один шедевр Нолана. Профессиональные воры проникают в сны, чтобы внедрить идею. Многослойный сюжет, который держит в напряжении до самого конца.",
+                meta: ["⭐ 8.8 IMDb", "🎬 Кристофер Нолан", "⏱️ 2ч 28м", "🌀 Научная фантастика"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/447301/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/inception", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/nachalo", icon: "📺" }
+                ],
+                match: { sf: 2, action: 2, mind: 3, present: 2, vfx: 3, fast: 2, team: 3, twist: 3, standalone: 3, medium_len: 3, adventure: 2, city: 2, music: 3, genius: 2, movie: 3, cult: 3, think: 3, color_cold: 2, wonder: 3 }
+            },
+            {
+                name: "Одержимость",
+                year: "2014",
+                emoji: "🥁",
+                description: "Напряжённая драма о молодом барабанщике и его безжалостном наставнике. Фильм о цене успеха и одержимости совершенством. Дж. К. Симмонс великолепен.",
+                meta: ["⭐ 8.5 IMDb", "🎬 Дэмьен Шазелл", "⏱️ 1ч 46м", "🎵 Музыкальная драма"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/725190/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/whiplash", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/oderzhimost", icon: "📺" }
+                ],
+                match: { drama: 3, dark: 2, plot: 3, present: 3, indie: 3, fast: 3, serious_char: 3, twist: 2, standalone: 3, short: 3, revenge: 1, city: 3, music: 3, ordinary: 1, movie: 3, cult: 2, think: 2, color_dark: 2, tension: 3 }
+            },
+            {
+                name: "Крёстный отец",
+                year: "1972",
+                emoji: "👑",
+                description: "Величайшая гангстерская сага. История семьи Корлеоне — о власти, преданности и цене, которую платишь за успех. Марлон Брандо и Аль Пачино в лучших ролях.",
+                meta: ["⭐ 9.2 IMDb", "🎬 Фрэнсис Коппола", "⏱️ 2ч 55м", "🕴️ Криминальная драма"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/325/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/the-godfather", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/krestnyy-otets", icon: "📺" }
+                ],
+                match: { drama: 3, dark: 3, plot: 3, past: 3, indie: 1, slow: 3, serious_char: 3, sad: 3, saga: 3, long: 3, revenge: 3, city: 2, dialogue: 3, warrior: 1, movie: 3, classic: 3, think: 3, color_dark: 3, tension: 2 }
+            },
+            {
+                name: "Очень странные дела",
+                year: "2016",
+                emoji: "🚲",
+                description: "Сериал, покоривший мир. Группа детей сталкивается с паранормальными явлениями в маленьком городке 80-х. Ностальгия, дружба, загадки и потрясающий саундтрек.",
+                meta: ["⭐ 8.7 IMDb", "🎬 Братья Даффер", "⏱️ 4 сезона", "👾 Сай-фай / Хоррор"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/series/915196/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/serial/stranger-things", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/series/ochen-strannye-dela", icon: "📺" }
+                ],
+                match: { sf: 2, fantasy: 1, drama: 1, mind: 2, past: 2, present: 2, medium: 2, team: 3, twist: 2, series: 3, short: 0, friendship: 3, magic_world: 1, scary: 2, music: 3, ordinary: 3, series: 3, cult: 2, rewatch: 3, color_dark: 1, wonder: 3 }
+            },
+            {
+                name: "Шерлок",
+                year: "2010",
+                emoji: "🔍",
+                description: "Современная адаптация Шерлока Холмса с Бенедиктом Камбербэтчем. Гениальный детектив и его блоггер доктор Ватсон расследуют запутанные преступления в Лондоне.",
+                meta: ["⭐ 9.1 IMDb", "🎬 BBC", "⏱️ 4 сезона", "🕵️ Детектив"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/series/502838/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/serial/sherlock", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/series/sherlok", icon: "📺" }
+                ],
+                match: { thriller: 3, drama: 1, mind: 3, present: 3, fast: 2, lone: 2, twist: 3, series: 3, short: 0, friendship: 2, city: 3, dialogue: 3, genius: 3, series: 3, cult: 2, think: 3, color_cold: 1, tension: 3 }
+            },
+            {
+                name: "Чернобыль",
+                year: "2019",
+                emoji: "☢️",
+                description: "Мини-сериал HBO о катастрофе на Чернобыльской АЭС. Душераздирающая история о лжи, героизме и цене правды. Один из лучших сериалов в истории.",
+                meta: ["⭐ 9.4 IMDb", "🎬 HBO", "⏱️ 1 сезон", "🏭 Историческая драма"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/series/1227803/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/serial/chernobyl", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/series/chernobyl", icon: "📺" }
+                ],
+                match: { drama: 3, dark: 3, plot: 3, past: 3, indie: 2, slow: 2, serious_char: 3, sad: 3, mini: 3, standalone: 3, friendship: 1, city: 1, silence: 2, ordinary: 2, mini: 3, classic: 2, think: 3, color_dark: 3, tension: 3 }
+            },
+            {
+                name: "Гарри Поттер и философский камень",
+                year: "2001",
+                emoji: "⚡",
+                description: "Начало волшебной саги. Мальчик узнаёт, что он волшебник, и отправляется в Хогвартс. Магия, дружба и приключения, покорившие сердца миллионов.",
+                meta: ["⭐ 7.6 IMDb", "🎬 Крис Коламбус", "⏱️ 2ч 32м", "🧹 Семейное фэнтези"],
+                links: [
+                    { name: "Кинопоиск", url: "https://www.kinopoisk.ru/film/689/", icon: "🎥" },
+                    { name: "Okko", url: "https://okko.tv/movie/harry-potter-and-the-philosophers-stone", icon: "🍿" },
+                    { name: "Wink", url: "https://wink.ru/movies/garri-potter-i-filosofskiy-kamen", icon: "📺" }
+                ],
+                match: { fantasy: 3, light: 2, epic: 1, fantasy_era: 3, vfx: 2, medium: 2, team: 3, happy: 3, saga: 3, medium_len: 3, friendship: 3, magic_world: 3, music: 3, ordinary: 3, movie: 3, classic: 2, rewatch: 3, color_warm: 3, wonder: 3 }
+            }
+        ];
+
+        let currentQuestion = 0;
+        let scores = {};
+        let selectedOptions = new Array(20).fill(null);
+
+        function initStars() {
+            const container = document.getElementById('stars');
+            for (let i = 0; i < 60; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = ['✦', '·', '⋆', '✧'][Math.floor(Math.random() * 4)];
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.fontSize = (Math.random() * 12 + 8) + 'px';
+                container.appendChild(star);
+            }
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+            
+            questions.forEach((q, qi) => {
+                const block = document.createElement('div');
+                block.className = 'question-block' + (qi === 0 ? ' active' : '');
+                block.id = 'q' + qi;
+                
+                block.innerHTML = `
+                    <div class="question-number">ВОПРОС ${qi + 1} ИЗ 20</div>
+                    <div class="question-text">${q.text}</div>
+                    <div class="options">
+                        ${q.options.map((o, oi) => `
+                            <div class="option${selectedOptions[qi] === oi ? ' selected' : ''}" 
+                                 onclick="selectOption(${qi}, ${oi})">
+                                <span class="option-letter">${String.fromCharCode(65 + oi)}</span>
+                                ${o.text}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+        }
+
+        function selectOption(qi, oi) {
+            selectedOptions[qi] = oi;
+            renderQuestions();
+            updateButtons();
+        }
+
+        function updateButtons() {
+            const btnNext = document.getElementById('btnNext');
+            const btnPrev = document.getElementById('btnPrev');
+            const isSelected = selectedOptions[currentQuestion] !== null;
+            
+            btnNext.disabled = !isSelected;
+            btnPrev.style.display = currentQuestion === 0 ? 'none' : 'block';
+            
+            if (currentQuestion === 19 && isSelected) {
+                btnNext.textContent = '✨ Узнать результат!';
+            } else {
+                btnNext.textContent = 'Далее →';
+            }
+            
+            // Прогресс
+            const answered = selectedOptions.filter(s => s !== null).length;
+            document.getElementById('progressFill').style.width = (answered / 20 * 100) + '%';
+            document.getElementById('progressText').textContent = `Вопрос ${answered} из 20`;
+        }
+
+        function nextQuestion() {
+            if (selectedOptions[currentQuestion] === null) return;
+            
+            // Сохраняем очки
+            const q = questions[currentQuestion];
+            const o = q.options[selectedOptions[currentQuestion]];
+            for (let key in o.scores) {
+                scores[key] = (scores[key] || 0) + o.scores[key];
+            }
+            
+            if (currentQuestion < 19) {
+                currentQuestion++;
+                showQuestion(currentQuestion);
+                updateButtons();
+            } else {
+                showResult();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion(currentQuestion);
+                updateButtons();
+            }
+        }
+
+        function showQuestion(qi) {
+            document.querySelectorAll('.question-block').forEach((b, i) => {
+                b.classList.toggle('active', i === qi);
+            });
+            updateButtons();
+        }
+
+        function showResult() {
+            document.getElementById('questionsContainer').style.display = 'none';
+            document.getElementById('buttonsContainer').style.display = 'none';
+            document.querySelector('.progress-bar').style.display = 'none';
+            document.querySelector('.progress-text').style.display = 'none';
+            document.getElementById('resultBlock').classList.add('show');
+            
+            // Подбираем фильм
+            const bestMovie = findBestMovie();
+            
+            document.getElementById('resultCard').innerHTML = `
+                <div class="result-emoji">${bestMovie.emoji}</div>
+                <div class="result-title">${bestMovie.name}</div>
+                <div class="result-year">${bestMovie.year}</div>
+                <div class="result-description">${bestMovie.description}</div>
+                <div class="result-meta">
+                    ${bestMovie.meta.map(m => `<div class="meta-item">${m}</div>`).join('')}
+                </div>
+                <div class="watch-links">
+                    <p style="color:#888;margin-bottom:5px;text-align:left;">🍿 Где посмотреть:</p>
+                    ${bestMovie.links.map(l => `
+                        <a href="${l.url}" target="_blank" class="watch-link" onclick="showNotification('Открывается: ${l.name}')">
+                            <div class="watch-link-icon">${l.icon}</div>
+                            <div class="watch-link-info">
+                                <div class="watch-link-name">${l.name}</div>
+                                <div class="watch-link-desc">Нажми, чтобы перейти на сайт</div>
+                            </div>
+                            <div class="watch-link-arrow">→</div>
+                        </a>
+                    `).join('')}
+                </div>
+                <button class="btn-restart" onclick="restart()">🔄 Пройти заново</button>
+            `;
+            
+            createConfetti();
+            document.getElementById('resultBlock').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function findBestMovie() {
+            let bestMovie = moviesDB[0];
+            let bestScore = -1;
+            
+            moviesDB.forEach(movie => {
+                let score = 0;
+                for (let key in movie.match) {
+                    score += (movie.match[key] || 0) * (scores[key] || 0);
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMovie = movie;
+                }
+            });
+            
+            return bestMovie;
+        }
+
+        function createConfetti() {
+            const emojis = ['🎬', '🍿', '⭐', '🎥', '📺', '✨', '🎯', '💫', '🌟', '🎪'];
+            for (let i = 0; i < 40; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = -20 + 'px';
+                    confetti.style.fontSize = (Math.random() * 25 + 15) + 'px';
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 60);
+            }
+        }
+
+        function restart() {
+            currentQuestion = 0;
+            scores = {};
+            selectedOptions = new Array(20).fill(null);
+            document.getElementById('questionsContainer').style.display = 'block';
+            document.getElementById('buttonsContainer').style.display = 'flex';
+            document.querySelector('.progress-bar').style.display = 'block';
+            document.querySelector('.progress-text').style.display = 'block';
+            document.getElementById('resultBlock').classList.remove('show');
+            renderQuestions();
+            showQuestion(0);
+            updateButtons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showNotification(text) {
+            const n = document.getElementById('notification');
+            document.getElementById('notificationText').textContent = text;
+            n.classList.add('show');
+            setTimeout(() => n.classList.remove('show'), 2000);
+        }
+
+        // Инициализация
+        initStars();
+        renderQuestions();
+        showQuestion(0);
+        updateButtons();
+    </script>
+</body>
+</html>
